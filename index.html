@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#040405" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NOCTURNE" />
+  <title>NOCTURNE // 2027 Planner</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand" id="brandHome" title="Nocturne Planner">
+        <svg class="brand-sigil" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 1L14.4 9.6L23 12L14.4 14.4L12 23L9.6 14.4L1 12L9.6 9.6L12 1Z" />
+        </svg>
+        <div class="brand-text">
+          <span class="brand-name" id="brandTitle">NOCTURNE</span>
+          <span class="brand-sub">MMXXVII</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist" aria-label="Planner sections">
+      <button class="nav-tab active" data-tab="today" role="tab" aria-selected="true">Today</button>
+      <button class="nav-tab" data-tab="week" role="tab" aria-selected="false">Week</button>
+      <button class="nav-tab" data-tab="train" role="tab" aria-selected="false">Train</button>
+      <button class="nav-tab" data-tab="year" role="tab" aria-selected="false">2027</button>
+      <button class="nav-tab" data-tab="maps" role="tab" aria-selected="false">Maps</button>
+      <button class="nav-tab" data-tab="notes" role="tab" aria-selected="false">Notes</button>
+      <button class="nav-tab" data-tab="me" role="tab" aria-selected="false">Me</button>
+    </nav>
+
+    <div class="topbar-right">
+      <button class="sync-pill" id="syncStatusBadge" type="button" title="Configure live phone sync in Me tab">
+        <i class="sync-dot"></i>
+        <span id="syncStatusLabel">Local</span>
+      </button>
+      <span class="live-clock" id="liveClock">--:--</span>
+      <button class="ghost-btn" id="quickExportBtn" title="Export JSON backup">Export</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ==================== TODAY TAB ==================== -->
+    <section id="tab-today" class="tab-panel active" role="tabpanel">
+      <div class="bento-grid">
+        <!-- Row 1: Hero + Brain Dump + Top 3 -->
+        <article class="card card-hero">
+          <div class="hero-top">
+            <div>
+              <div class="eyebrow" id="heroDayLabel">SUNDAY</div>
+              <h1 class="hero-date" id="heroDateLabel">DEC 20</h1>
+            </div>
+            <div class="progress-ring-wrap" title="Today's completion">
+              <svg class="ring-svg" viewBox="0 0 64 64">
+                <circle class="ring-track" cx="32" cy="32" r="26" />
+                <circle class="ring-fill" id="todayRingFill" cx="32" cy="32" r="26" />
+              </svg>
+              <div class="ring-label">
+                <span class="ring-pct" id="todayPctLabel">0%</span>
+                <span class="ring-sub">today</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="hero-greeting" id="heroGreeting">Good evening.</p>
+          <p class="hero-next" id="heroNextUp">Next up: Nothing scheduled yet.</p>
+
+          <div class="year-bar-wrap">
+            <div class="year-bar-meta">
+              <span id="countdownLabel">12 days to 2027</span>
+              <span id="monthYearLabel">December 2026</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="yearCountdownBar"></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card card-brain-dump">
+          <div class="card-head">
+            <h2 class="card-title">CLEAR YOUR HEAD</h2>
+            <span class="card-meta">natural input</span>
+          </div>
+          <textarea
+            id="brainDumpInput"
+            class="mono-textarea"
+            rows="4"
+            placeholder="dentist tue 4pm&#10;gym every mon wed fri 7am&#10;buy black candles&#10;call Mom sat 10am"
+          ></textarea>
+          <div class="card-foot">
+            <span class="hint-text">Time → schedule · No time → The List</span>
+            <button class="solid-btn" id="sortBrainDumpBtn">Sort it →</button>
+          </div>
+        </article>
+
+        <article class="card card-top3">
+          <div class="card-head">
+            <h2 class="card-title">TOP 3</h2>
+            <span class="card-meta" id="top3Meta">0 of 3</span>
+          </div>
+          <div class="top3-list" id="top3List"></div>
+        </article>
+
+        <!-- Column 1: Today's Plan + The List -->
+        <div class="bento-col">
+          <article class="card card-plan">
+            <div class="card-head">
+              <h2 class="card-title">TODAY'S PLAN</h2>
+              <span class="card-meta" id="planMeta">0 of 0</span>
+            </div>
+            <div class="plan-groups" id="todayPlanGroups"></div>
+            <form class="inline-add-form" id="addPlanForm">
+              <input
+                type="text"
+                id="addPlanInput"
+                class="line-input"
+                placeholder="Add to today: deep work 2pm"
+                autocomplete="off"
+              />
+              <button type="submit" class="icon-btn" title="Add to plan">+</button>
+            </form>
+          </article>
+
+          <article class="card card-list">
+            <div class="card-head">
+              <h2 class="card-title">THE LIST</h2>
+              <span class="card-meta" id="inboxMeta">0 open</span>
+            </div>
+            <ul class="task-list" id="inboxList"></ul>
+            <form class="inline-add-form" id="addInboxForm">
+              <input
+                type="text"
+                id="addInboxInput"
+                class="line-input"
+                placeholder="Add a thing with no time on it"
+                autocomplete="off"
+              />
+              <button type="submit" class="icon-btn" title="Add to list">+</button>
+            </form>
+          </article>
+        </div>
+
+        <!-- Column 2: [Water | Sleep] + Habits + Streaks -->
+        <div class="bento-col">
+          <div class="mini-pair">
+            <article class="card card-mini card-water">
+              <div class="card-head">
+                <h2 class="card-title">WATER</h2>
+                <span class="card-meta" id="waterCountLabel">0/8</span>
+              </div>
+              <div class="water-body">
+                <div class="vessel" aria-hidden="true">
+                  <div class="vessel-fill" id="waterVesselFill"></div>
+                  <div class="vessel-meniscus"></div>
+                </div>
+                <div class="water-controls">
+                  <div class="dot-grid" id="waterDots"></div>
+                  <div class="stepper-row">
+                    <button class="step-btn" id="waterDecBtn" aria-label="Decrease water">−</button>
+                    <button class="step-btn" id="waterIncBtn" aria-label="Increase water">+</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card card-mini card-sleep">
+              <div class="card-head">
+                <h2 class="card-title">SLEEP</h2>
+                <span class="card-meta" id="sleepAvgLabel">avg 0.0h</span>
+              </div>
+              <div class="sleep-main">
+                <div class="big-stat"><span id="sleepTodayVal">0.0</span><small>h</small></div>
+                <div class="stepper-row">
+                  <button class="step-btn" id="sleepDecBtn" aria-label="Decrease sleep">−</button>
+                  <button class="step-btn" id="sleepIncBtn" aria-label="Increase sleep">+</button>
+                </div>
+              </div>
+              <div class="sleep-bars" id="sleepBars" aria-label="7-night sleep history"></div>
+            </article>
+          </div>
+
+          <article class="card card-habits">
+            <div class="card-head">
+              <h2 class="card-title">HABITS</h2>
+              <span class="card-meta" id="habitsMeta">0/0 today</span>
+            </div>
+            <div class="habits-day-labels" id="habitsDayLabels"></div>
+            <ul class="habits-list" id="habitsList"></ul>
+            <form class="inline-add-form" id="addHabitForm">
+              <input
+                type="text"
+                id="addHabitInput"
+                class="line-input"
+                placeholder="Add daily ritual..."
+                autocomplete="off"
+              />
+              <button type="submit" class="icon-btn" title="Add habit">+</button>
+            </form>
+          </article>
+
+          <article class="card card-streaks">
+            <div class="card-head">
+              <h2 class="card-title">STREAKS</h2>
+              <span class="card-meta">days since</span>
+            </div>
+            <ul class="streaks-list" id="streaksList"></ul>
+            <form class="inline-add-form" id="addStreakForm">
+              <input
+                type="text"
+                id="addStreakInput"
+                class="line-input"
+                placeholder="Start one..."
+                autocomplete="off"
+              />
+              <button type="submit" class="icon-btn" title="Add streak">+</button>
+            </form>
+          </article>
+        </div>
+
+        <!-- Column 3: [Move | Reading] + Check-in + One Line a Day -->
+        <div class="bento-col">
+          <div class="mini-pair">
+            <article class="card card-mini card-move">
+              <div class="card-head">
+                <h2 class="card-title">MOVE</h2>
+                <span class="card-meta" id="moveGoalLabel">goal 30m</span>
+              </div>
+              <div class="move-body">
+                <div class="move-ring-wrap">
+                  <svg class="ring-svg" viewBox="0 0 64 64">
+                    <circle class="ring-track" cx="32" cy="32" r="26" />
+                    <circle class="ring-fill" id="moveRingFill" cx="32" cy="32" r="26" />
+                  </svg>
+                  <div class="ring-label">
+                    <span class="ring-pct" id="moveMinVal">0</span>
+                    <span class="ring-sub">min</span>
+                  </div>
+                </div>
+                <div class="pill-grid">
+                  <button class="pill-btn" data-move="10">+10</button>
+                  <button class="pill-btn" data-move="5">+5</button>
+                  <button class="pill-btn" data-move="-5">−5</button>
+                  <button class="pill-btn" data-move="-10">−10</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="card card-mini card-reading">
+              <div class="card-head">
+                <h2 class="card-title">READING</h2>
+                <span class="card-meta" id="readingWeekLabel">0 this wk</span>
+              </div>
+              <input
+                type="text"
+                id="readingBookInput"
+                class="book-title-input"
+                aria-label="Current book title"
+                placeholder="Book title..."
+              />
+              <div class="reading-stats">
+                <span id="readingPageCount">0 / 20 pages</span>
+                <span class="hint-text" id="readingToGo">20 to go</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" id="readingProgressBar"></div>
+              </div>
+              <div class="pill-row">
+                <button class="pill-btn" data-read="-5">−5</button>
+                <button class="pill-btn" data-read="-1">−1</button>
+                <button class="pill-btn" data-read="1">+1</button>
+                <button class="pill-btn" data-read="5">+5</button>
+              </div>
+            </article>
+          </div>
+
+          <article class="card card-checkin">
+            <div class="card-head">
+              <h2 class="card-title">CHECK-IN</h2>
+              <span class="card-meta" id="checkinStatus">unlogged</span>
+            </div>
+            <div class="checkin-group">
+              <div class="checkin-label">MOOD</div>
+              <div class="checkin-tiles" id="moodTiles"></div>
+            </div>
+            <div class="checkin-group">
+              <div class="checkin-label">ENERGY</div>
+              <div class="checkin-tiles" id="energyTiles"></div>
+            </div>
+          </article>
+
+          <article class="card card-journal">
+            <div class="card-head">
+              <h2 class="card-title">ONE LINE A DAY</h2>
+              <span class="card-meta" id="journalCountLabel">0 entries</span>
+            </div>
+            <form id="journalForm" class="journal-form">
+              <input
+                type="text"
+                id="journalInput"
+                class="line-input"
+                placeholder="What is worth remembering about today?"
+                autocomplete="off"
+              />
+              <button type="submit" class="solid-btn small">Save</button>
+            </form>
+            <ul class="journal-entries" id="journalEntries"></ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== WEEK TAB ==================== -->
+    <section id="tab-week" class="tab-panel" role="tabpanel">
+      <div class="week-toolbar card">
+        <div class="week-nav">
+          <button class="step-btn" id="prevWeekBtn" aria-label="Previous week">‹</button>
+          <button class="ghost-btn" id="thisWeekBtn">This week</button>
+          <button class="step-btn" id="nextWeekBtn" aria-label="Next week">›</button>
+          <h2 class="week-range" id="weekRangeLabel">DEC 14 — DEC 20</h2>
+        </div>
+        <form class="week-quick-form" id="weekQuickForm">
+          <input
+            type="text"
+            id="weekQuickInput"
+            class="line-input"
+            placeholder="Type it like you would say it: dentist tue 4pm"
+            autocomplete="off"
+          />
+          <button type="submit" class="solid-btn small">Schedule</button>
+        </form>
+      </div>
+
+      <div class="card week-grid-card">
+        <div class="week-grid-scroll">
+          <div class="week-grid" id="weekGrid"></div>
+        </div>
+        <div class="week-grid-foot">
+          <span class="hint-text">Click an empty slot to add. Click a block to edit. Drag a block to move it.</span>
+        </div>
+      </div>
+
+      <div class="card week-numbers-card">
+        <div class="card-head">
+          <h2 class="card-title">THE WEEK IN NUMBERS</h2>
+          <span class="card-meta" id="weekNumbersRange">7-day summary</span>
+        </div>
+        <div class="week-stats-grid" id="weekStatsGrid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TRAIN TAB ==================== -->
+    <section id="tab-train" class="tab-panel" role="tabpanel">
+      <div class="train-top-grid">
+        <article class="card train-header-card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">TRAINING PROTOCOL // LEAN ATHLETIC</h2>
+              <span class="hint-text" id="trainProfileSubtitle">18y · 5'8" · 58 kg · Back &amp; Core Priority · 90–120m · ≥90s Rest · Light-Moderate Control</span>
+            </div>
+            <div class="train-summary-pills">
+              <span class="card-meta" id="trainWeekAdherence">0 / 7 this week</span>
+              <span class="card-meta" id="trainTotalSessions">0 logged</span>
+            </div>
+          </div>
+          <div class="train-day-strip" id="trainDayStrip" role="tablist" aria-label="Weekly workout split"></div>
+        </article>
+
+        <article class="card train-timer-card">
+          <div class="card-head">
+            <h2 class="card-title">REST TIMER</h2>
+            <span class="card-meta">min 1.5m</span>
+          </div>
+          <div class="timer-display-row">
+            <div class="timer-clock" id="restTimerDisplay">01:30</div>
+            <div class="timer-controls">
+              <button type="button" class="solid-btn small" id="restTimerToggleBtn">Start</button>
+              <button type="button" class="ghost-btn" id="restTimerResetBtn">Reset</button>
+            </div>
+          </div>
+          <div class="bar-track timer-track">
+            <div class="bar-fill" id="restTimerBar"></div>
+          </div>
+          <div class="timer-presets" id="restTimerPresets">
+            <button type="button" class="pill-btn active" data-rest-sec="90">90s</button>
+            <button type="button" class="pill-btn" data-rest-sec="105">105s</button>
+            <button type="button" class="pill-btn" data-rest-sec="120">2m</button>
+            <button type="button" class="pill-btn" data-rest-sec="150">2.5m</button>
+          </div>
+        </article>
+      </div>
+
+      <div class="train-workspace">
+        <article class="card train-workout-card">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow" id="trainDayEyebrow">MONDAY · GYM SESSION</div>
+              <h2 class="train-day-title" id="trainDayTitle">Back Width, Posture &amp; Core</h2>
+            </div>
+            <div class="train-day-actions">
+              <span class="tag-badge" id="trainDurationBadge">95–110 min</span>
+              <button type="button" class="ghost-btn" id="trainResetDayBtn" title="Clear checked sets for this day">Reset Sets</button>
+            </div>
+          </div>
+
+          <div class="train-notes-strip">
+            <div class="train-note-pill"><strong>Warm-up:</strong> <span id="trainWarmupText">—</span></div>
+            <div class="train-note-pill"><strong>Finish:</strong> <span id="trainCooldownText">—</span></div>
+          </div>
+
+          <ul class="train-exercises-list" id="trainExercisesList"></ul>
+
+          <form class="train-add-form" id="trainAddExerciseForm">
+            <input
+              type="text"
+              id="trainAddNameInput"
+              class="line-input"
+              placeholder="Add exercise (e.g. Hanging Leg Raises)"
+              autocomplete="off"
+            />
+            <input
+              type="text"
+              id="trainAddSchemeInput"
+              class="line-input train-scheme-inp"
+              placeholder="3×12"
+              autocomplete="off"
+            />
+            <select id="trainAddCategorySelect" class="line-input train-cat-sel" aria-label="Category">
+              <option value="BACK">BACK</option>
+              <option value="CORE">CORE</option>
+              <option value="PUSH">PUSH</option>
+              <option value="LEGS">LEGS</option>
+              <option value="ARMS">ARMS</option>
+              <option value="CARDIO">CARDIO</option>
+            </select>
+            <button type="submit" class="icon-btn" title="Add exercise">+</button>
+          </form>
+
+          <form class="train-complete-bar" id="trainCompleteForm">
+            <label class="train-dur-field">
+              <span>Minutes</span>
+              <input type="number" id="trainSessionMinutes" class="line-input" min="10" max="240" value="95" />
+            </label>
+            <input
+              type="text"
+              id="trainSessionNote"
+              class="line-input"
+              placeholder="Session note (e.g. clean pull-ups, 22 km ride, felt sharp)"
+              autocomplete="off"
+            />
+            <button type="submit" class="solid-btn" id="trainCompleteBtn">Complete &amp; Log Workout</button>
+          </form>
+        </article>
+
+        <div class="train-side-col">
+          <article class="card">
+            <div class="card-head">
+              <h2 class="card-title">PHYSIQUE &amp; BENCHMARKS</h2>
+              <span class="card-meta" id="trainMetricsUpdated">58.0 kg · 5'8"</span>
+            </div>
+            <div class="train-metrics-grid">
+              <label class="field-label">
+                <span>Weight (kg)</span>
+                <input type="number" id="metricWeightInput" class="line-input" step="0.1" min="30" max="200" />
+              </label>
+              <label class="field-label">
+                <span>Max Pull-Ups</span>
+                <input type="number" id="metricPullupsInput" class="line-input" min="0" max="100" />
+              </label>
+              <label class="field-label">
+                <span>Plank Hold (s)</span>
+                <input type="number" id="metricPlankInput" class="line-input" min="0" max="600" />
+              </label>
+              <label class="field-label">
+                <span>Sunday Ride (km)</span>
+                <input type="number" id="metricRideInput" class="line-input" step="0.5" min="0" max="300" />
+              </label>
+            </div>
+            <button type="button" class="ghost-btn train-save-metrics-btn" id="saveTrainMetricsBtn">Save Benchmarks</button>
+          </article>
+
+          <article class="card train-history-card">
+            <div class="card-head">
+              <h2 class="card-title">WORKOUT HISTORY</h2>
+              <div class="history-filters" id="trainHistoryFilters">
+                <button type="button" class="pill-btn active" data-history-filter="all">All</button>
+                <button type="button" class="pill-btn" data-history-filter="gym">Gym</button>
+                <button type="button" class="pill-btn" data-history-filter="cycling">Cycling</button>
+              </div>
+            </div>
+            <ul class="train-history-list" id="trainHistoryList"></ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2027 TAB ==================== -->
+    <section id="tab-year" class="tab-panel" role="tabpanel">
+      <div class="year-top-grid">
+        <article class="card year-vision-card">
+          <div class="card-head">
+            <h2 class="card-title">2027 VISION &amp; PILLARS</h2>
+            <button class="ghost-btn" id="copyVisionPromptBtn" title="Copy structured prompt">Copy Summary</button>
+          </div>
+          <p class="vision-prompt-lead">What do you want 2027 to look like? Not your to-do list. The whole year.</p>
+          <textarea
+            id="yearVisionInput"
+            class="mono-textarea"
+            rows="4"
+            placeholder="Write your defining intention, standards, and atmosphere for 2027..."
+          ></textarea>
+
+          <div class="pillars-head">
+            <span class="eyebrow">ANNUAL GOALS</span>
+            <span class="card-meta" id="goalsMeta">0 / 0</span>
+          </div>
+          <ul class="goals-list" id="annualGoalsList"></ul>
+          <form class="inline-add-form" id="addGoalForm">
+            <input
+              type="text"
+              id="addGoalInput"
+              class="line-input"
+              placeholder="Add an anchor goal for 2027..."
+              autocomplete="off"
+            />
+            <button type="submit" class="icon-btn" title="Add goal">+</button>
+          </form>
+        </article>
+
+        <article class="card year-wheel-card">
+          <div class="card-head">
+            <h2 class="card-title">LIFE WHEEL</h2>
+            <div class="wheel-legend">
+              <span class="legend-item"><i class="swatch current"></i>Current</span>
+              <span class="legend-item"><i class="swatch target"></i>2027 Target</span>
+            </div>
+          </div>
+
+          <div class="wheel-layout">
+            <div class="wheel-sliders">
+              <div class="wheel-mode-toggle">
+                <button class="pill-btn active" id="wheelEditCurrentBtn">Edit Current</button>
+                <button class="pill-btn" id="wheelEditTargetBtn">Edit Target</button>
+              </div>
+              <div id="wheelSlidersList" class="sliders-stack"></div>
+              <p class="focus-cue" id="wheelFocusCue">Lowest right now: —</p>
+            </div>
+            <div class="wheel-chart-wrap">
+              <svg id="lifeWheelSvg" viewBox="0 0 360 360" class="life-wheel-svg" aria-label="Life wheel radar chart"></svg>
+              <span class="hint-text">Slide a bar or click a point on the wheel</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <article class="card year-heatmap-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">2027 YEAR HEATMAP</h2>
+            <span class="hint-text" id="heatmapSubtitle">Click any day to mark focus · intensity reflects habits, tasks &amp; logs</span>
+          </div>
+          <div class="heatmap-meta-right">
+            <span class="card-meta" id="heatmapLoggedCount">0 active days</span>
+            <div class="heatmap-scale" aria-hidden="true">
+              <span>Less</span>
+              <i class="hm-cell lvl-0"></i>
+              <i class="hm-cell lvl-1"></i>
+              <i class="hm-cell lvl-2"></i>
+              <i class="hm-cell lvl-3"></i>
+              <i class="hm-cell lvl-4"></i>
+              <span>More</span>
+            </div>
+          </div>
+        </div>
+        <div class="heatmap-scroll">
+          <div class="heatmap-months" id="heatmapMonths"></div>
+          <div class="heatmap-grid" id="heatmapGrid"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== MAPS TAB ==================== -->
+    <section id="tab-maps" class="tab-panel" role="tabpanel">
+      <div class="maps-shell card">
+        <div class="maps-topbar">
+          <div class="maps-breadcrumbs" id="mapsBreadcrumbs"></div>
+          <div class="maps-actions">
+            <button class="ghost-btn" id="mapAddChildBtn">+ Branch</button>
+            <button class="ghost-btn" id="mapRenameNodeBtn">Rename</button>
+            <button class="ghost-btn" id="mapDrillBtn">Focus</button>
+            <button class="ghost-btn danger" id="mapDeleteNodeBtn">Delete</button>
+          </div>
+        </div>
+
+        <div class="maps-viewport" id="mapsViewport">
+          <div class="maps-stage" id="mapsStage">
+            <svg class="maps-edges" id="mapsEdges"></svg>
+            <div class="maps-nodes" id="mapsNodes"></div>
+          </div>
+
+          <div class="maps-hint">
+            Double-click to rename · Drag to move · Scroll to zoom
+          </div>
+
+          <div class="maps-zoom-controls">
+            <button class="step-btn" id="mapZoomOutBtn" aria-label="Zoom out">−</button>
+            <button class="step-btn" id="mapZoomInBtn" aria-label="Zoom in">+</button>
+            <button class="ghost-btn" id="mapFitBtn">Fit</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== NOTES TAB ==================== -->
+    <section id="tab-notes" class="tab-panel" role="tabpanel">
+      <div class="notes-shell">
+        <aside class="card notes-sidebar">
+          <div class="card-head">
+            <h2 class="card-title">NOTES</h2>
+            <button class="solid-btn small" id="newNoteBtn">+ New</button>
+          </div>
+          <input
+            type="search"
+            id="noteSearchInput"
+            class="line-input"
+            placeholder="Filter notes..."
+            autocomplete="off"
+          />
+          <ul class="notes-list" id="notesList"></ul>
+        </aside>
+
+        <article class="card notes-editor-card">
+          <div class="notes-editor-head">
+            <input
+              type="text"
+              id="noteTitleInput"
+              class="note-title-input"
+              placeholder="Untitled Manuscript"
+              autocomplete="off"
+            />
+            <div class="notes-editor-actions">
+              <span class="card-meta" id="noteWordCount">0 words</span>
+              <button class="ghost-btn danger" id="deleteNoteBtn">Delete</button>
+            </div>
+          </div>
+          <input
+            type="text"
+            id="noteTagInput"
+            class="note-tag-input"
+            placeholder="tag (e.g. philosophy, 2027, ledger)"
+            autocomplete="off"
+          />
+          <textarea
+            id="noteBodyInput"
+            class="note-body-textarea"
+            placeholder="Begin writing..."
+          ></textarea>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== ME TAB ==================== -->
+    <section id="tab-me" class="tab-panel" role="tabpanel">
+      <div class="me-grid">
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">IDENTITY &amp; CALIBRATION</h2>
+            <span class="card-meta">local profile</span>
+          </div>
+          <div class="form-stack">
+            <label class="field-label">
+              <span>Your Name</span>
+              <input type="text" id="profileNameInput" class="line-input" placeholder="Alex" />
+            </label>
+            <label class="field-label">
+              <span>Planner Title</span>
+              <input type="text" id="profileBrandInput" class="line-input" placeholder="NOCTURNE" />
+            </label>
+            <div class="field-row-3">
+              <label class="field-label">
+                <span>Water Goal (glasses)</span>
+                <input type="number" id="profileWaterGoal" class="line-input" min="1" max="20" />
+              </label>
+              <label class="field-label">
+                <span>Move Goal (min)</span>
+                <input type="number" id="profileMoveGoal" class="line-input" min="5" max="300" step="5" />
+              </label>
+              <label class="field-label">
+                <span>Reading Goal (pages)</span>
+                <input type="number" id="profileReadGoal" class="line-input" min="1" max="200" />
+              </label>
+            </div>
+            <button class="solid-btn" id="saveProfileBtn">Save Settings</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2 class="card-title">ARCHIVE &amp; DATA</h2>
+            <span class="card-meta">stored in browser</span>
+          </div>
+          <p class="hint-text">
+            Everything stays locally on your device in browser storage. Export a JSON snapshot anytime for safekeeping.
+          </p>
+          <div class="me-actions-stack">
+            <button class="solid-btn" id="exportDataBtn">Export JSON Backup</button>
+            <label class="ghost-btn file-btn">
+              Import JSON Backup
+              <input type="file" id="importDataInput" accept=".json,application/json" hidden />
+            </label>
+            <button class="ghost-btn" id="loadDemoBtn">Restore Curated Demo Data</button>
+            <button class="ghost-btn danger" id="clearAllDataBtn">Blank Slate (Clear All)</button>
+          </div>
+        </article>
+
+        <article class="card sync-card">
+          <div class="card-head">
+            <h2 class="card-title">REAL-TIME PHONE &amp; LAPTOP SYNC</h2>
+            <span class="card-meta" id="syncCardStateLabel">Disconnected</span>
+          </div>
+          <p class="hint-text">
+            Sync workouts, sets, tasks, and habits in real time between your phone at the gym and your laptop using a free Firebase Realtime Database. Offline edits queue locally and auto-sync on reconnect.
+          </p>
+          <div class="form-stack sync-form-stack">
+            <label class="field-label">
+              <span>Firebase Database URL</span>
+              <input
+                type="url"
+                id="syncDbUrlInput"
+                class="line-input"
+                placeholder="https://your-project-default-rtdb.firebaseio.com"
+                autocomplete="off"
+              />
+            </label>
+            <label class="field-label">
+              <span>Secret Sync Passkey (use the exact same on phone &amp; laptop)</span>
+              <input
+                type="text"
+                id="syncKeyInput"
+                class="line-input"
+                placeholder="e.g. nocturne-gym-9482x"
+                autocomplete="off"
+              />
+            </label>
+            <div class="sync-btn-row">
+              <button type="button" class="solid-btn" id="syncConnectBtn">Connect Live Sync</button>
+              <button type="button" class="ghost-btn" id="syncDisconnectBtn">Disconnect</button>
+            </div>
+            <div class="sync-btn-row">
+              <button type="button" class="ghost-btn" id="syncPushNowBtn">Push Local → Cloud</button>
+              <button type="button" class="ghost-btn" id="syncPullNowBtn">Pull Cloud → Local</button>
+            </div>
+            <div class="sync-steps-box">
+              <strong>2-Min Phone Setup:</strong> Host this folder on Netlify Drop / GitHub Pages → open link on phone → <em>Add to Home Screen</em> → enter the same Database URL &amp; Sync Passkey here and on your phone.
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Block Editor Modal -->
+  <div class="modal-backdrop" id="blockModal" hidden>
+    <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="blockModalTitle">
+      <div class="card-head">
+        <h3 class="card-title" id="blockModalTitle">EDIT BLOCK</h3>
+        <button class="icon-btn" id="closeBlockModalBtn" aria-label="Close">×</button>
+      </div>
+      <form id="blockModalForm" class="form-stack">
+        <label class="field-label">
+          <span>Title</span>
+          <input type="text" id="modalBlockTitle" class="line-input" required />
+        </label>
+        <label class="field-label">
+          <span>Date</span>
+          <input type="date" id="modalBlockDate" class="line-input" required />
+        </label>
+        <div class="field-row-2">
+          <div class="field-label">
+            <span>Start Time</span>
+            <div class="time-select-row">
+              <select id="modalBlockHour" class="line-input" aria-label="Start hour">
+                <option value="5">5 am</option>
+                <option value="6">6 am</option>
+                <option value="7">7 am</option>
+                <option value="8">8 am</option>
+                <option value="9">9 am</option>
+                <option value="10">10 am</option>
+                <option value="11">11 am</option>
+                <option value="12">12 pm</option>
+                <option value="13">1 pm</option>
+                <option value="14">2 pm</option>
+                <option value="15">3 pm</option>
+                <option value="16">4 pm</option>
+                <option value="17">5 pm</option>
+                <option value="18">6 pm</option>
+                <option value="19">7 pm</option>
+                <option value="20">8 pm</option>
+                <option value="21">9 pm</option>
+                <option value="22">10 pm</option>
+              </select>
+              <select id="modalBlockMinute" class="line-input" aria-label="Start minute">
+                <option value="0">:00</option>
+                <option value="15">:15</option>
+                <option value="30">:30</option>
+                <option value="45">:45</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-label">
+            <span>End Time</span>
+            <div class="time-select-row">
+              <select id="modalBlockEndHour" class="line-input" aria-label="End hour">
+                <option value="">—</option>
+                <option value="5">5 am</option>
+                <option value="6">6 am</option>
+                <option value="7">7 am</option>
+                <option value="8">8 am</option>
+                <option value="9">9 am</option>
+                <option value="10">10 am</option>
+                <option value="11">11 am</option>
+                <option value="12">12 pm</option>
+                <option value="13">1 pm</option>
+                <option value="14">2 pm</option>
+                <option value="15">3 pm</option>
+                <option value="16">4 pm</option>
+                <option value="17">5 pm</option>
+                <option value="18">6 pm</option>
+                <option value="19">7 pm</option>
+                <option value="20">8 pm</option>
+                <option value="21">9 pm</option>
+                <option value="22">10 pm</option>
+                <option value="23">11 pm</option>
+              </select>
+              <select id="modalBlockEndMinute" class="line-input" aria-label="End minute">
+                <option value="0">:00</option>
+                <option value="15">:15</option>
+                <option value="30">:30</option>
+                <option value="45">:45</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="field-label">
+          <span>Repeat Weekly</span>
+          <div class="repeat-presets" id="modalRepeatPresets">
+            <button type="button" class="pill-btn active" data-repeat-preset="none">Once</button>
+            <button type="button" class="pill-btn" data-repeat-preset="weekly">Weekly</button>
+            <button type="button" class="pill-btn" data-repeat-preset="weekdays">Weekdays</button>
+            <button type="button" class="pill-btn" data-repeat-preset="daily">Daily</button>
+          </div>
+          <div class="repeat-days-grid" id="modalRepeatDays">
+            <button type="button" class="pill-btn" data-day="1">M</button>
+            <button type="button" class="pill-btn" data-day="2">T</button>
+            <button type="button" class="pill-btn" data-day="3">W</button>
+            <button type="button" class="pill-btn" data-day="4">T</button>
+            <button type="button" class="pill-btn" data-day="5">F</button>
+            <button type="button" class="pill-btn" data-day="6">S</button>
+            <button type="button" class="pill-btn" data-day="0">S</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="ghost-btn danger" id="modalDeleteBlockBtn">Delete</button>
+          <div class="modal-actions-right">
+            <button type="button" class="ghost-btn" id="modalToggleDoneBtn">Toggle Done</button>
+            <button type="submit" class="solid-btn">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
