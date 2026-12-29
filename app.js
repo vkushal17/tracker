@@ -943,19 +943,173 @@
     });
   }
 
+  function toArray(val) {
+    if (Array.isArray(val)) return val.filter((item) => item !== undefined && item !== null);
+    if (val && typeof val === 'object') {
+      return Object.keys(val)
+        .sort((a, b) => Number(a) - Number(b))
+        .map((k) => val[k])
+        .filter((item) => item !== undefined && item !== null);
+    }
+    return [];
+  }
+
+  function normalizeDayRecord(raw) {
+    const base = createEmptyDay();
+    const rec = raw && typeof raw === 'object' ? raw : {};
+    const top3Arr = toArray(rec.top3);
+    const normalizedTop3 = [0, 1, 2].map((i) => {
+      const slot = top3Arr[i];
+      return {
+        text: slot && typeof slot.text === 'string' ? slot.text : '',
+        done: Boolean(slot && slot.done),
+      };
+    });
+    return {
+      ...base,
+      ...rec,
+      top3: normalizedTop3,
+      water: Number(rec.water) || 0,
+      sleep: rec.sleep !== undefined && rec.sleep !== null ? Number(rec.sleep) : base.sleep,
+      move: Number(rec.move) || 0,
+      readingPages: Number(rec.readingPages) || 0,
+      mood: rec.mood !== undefined ? rec.mood : null,
+      energy: rec.energy !== undefined ? rec.energy : null,
+      heatmapOverride: rec.heatmapOverride !== undefined ? rec.heatmapOverride : null,
+    };
+  }
+
   function ensureStateIntegrity(loaded) {
-    if (!loaded.training || !Array.isArray(loaded.training.plan)) {
-      loaded.training = createDefaultTraining();
+    const data = loaded && typeof loaded === 'object' ? loaded : {};
+
+    data.profile = {
+      name: 'Alex',
+      brand: 'NOCTURNE',
+      waterGoal: 8,
+      moveGoal: 30,
+      readGoal: 20,
+      bookTitle: 'Meditations',
+      ...(data.profile && typeof data.profile === 'object' ? data.profile : {}),
+    };
+
+    const rawDays = data.days && typeof data.days === 'object' ? data.days : {};
+    const cleanDays = {};
+    Object.keys(rawDays).forEach((k) => {
+      cleanDays[k] = normalizeDayRecord(rawDays[k]);
+    });
+    data.days = cleanDays;
+
+    data.schedule = toArray(data.schedule).map((b) => ({
+      ...b,
+      id: b.id || uid('blk'),
+      title: b.title || 'Untitled',
+      hour: Number(b.hour) || 9,
+      minute: Number(b.minute) || 0,
+      endHour: b.endHour !== undefined && b.endHour !== null ? Number(b.endHour) : null,
+      endMinute: Number(b.endMinute) || 0,
+      repeatDays: toArray(b.repeatDays).map(Number),
+      repeatLabel: b.repeatLabel || '',
+      doneDates: b.doneDates && typeof b.doneDates === 'object' ? b.doneDates : {},
+    }));
+
+    data.inbox = toArray(data.inbox).map((t) => ({
+      ...t,
+      id: t.id || uid('tsk'),
+      text: t.text || '',
+      tag: t.tag || 'ONCE',
+      done: Boolean(t.done),
+    }));
+
+    data.habits = toArray(data.habits).map((h) => ({
+      ...h,
+      id: h.id || uid('hab'),
+      name: h.name || '',
+      logs: h.logs && typeof h.logs === 'object' ? h.logs : {},
+    }));
+
+    data.streaks = toArray(data.streaks);
+    data.journal = toArray(data.journal);
+
+    const rawYear = data.year && typeof data.year === 'object' ? data.year : {};
+    const rawWheel = rawYear.wheel && typeof rawYear.wheel === 'object' ? rawYear.wheel : {};
+    const axes = toArray(rawWheel.axes);
+    const current = toArray(rawWheel.current).map((v) => Number(v) || 5);
+    const target = toArray(rawWheel.target).map((v) => Number(v) || 8);
+    data.year = {
+      vision: typeof rawYear.vision === 'string' ? rawYear.vision : '',
+      goals: toArray(rawYear.goals).map((g) => ({
+        ...g,
+        id: g.id || uid('gol'),
+        title: g.title || '',
+        done: Boolean(g.done),
+      })),
+      wheel: {
+        axes: axes.length === WHEEL_AXES.length ? axes : [...WHEEL_AXES],
+        current: current.length === WHEEL_AXES.length ? current : [5, 5, 5, 5, 5, 5, 5, 5],
+        target: target.length === WHEEL_AXES.length ? target : [8, 8, 8, 8, 8, 8, 8, 8],
+      },
+    };
+
+    if (!data.maps || typeof data.maps !== 'object' || !data.maps.nodes) {
+      data.maps = createDefaultMaps(data.profile.name);
     }
-    if (!Array.isArray(loaded.training.history)) loaded.training.history = [];
-    if (!loaded.training.metrics) {
-      loaded.training.metrics = { weightKg: 58.0, pullupsMax: 6, plankSec: 60, rideKm: 18 };
+
+    data.notes = toArray(data.notes).map((n) => ({
+      ...n,
+      id: n.id || uid('note'),
+      title: n.title || '',
+      tag: n.tag || '',
+      body: n.body || '',
+      updatedAt: Number(n.updatedAt) || Date.now(),
+    }));
+
+    const defaultTraining = createDefaultTraining();
+    if (!data.training || typeof data.training !== 'object') {
+      data.training = defaultTraining;
+    } else {
+      const planArr = toArray(data.training.plan);
+      data.training.plan = (planArr.length > 0 ? planArr : defaultTraining.plan).map((day, idx) => {
+        const fallbackDay = defaultTraining.plan[idx] || defaultTraining.plan[0];
+        const exArr = toArray(day.exercises).map((ex) => {
+          const setsCount = Math.max(1, Number(ex.sets) || 3);
+          const rawCompleted = ex.completedSets;
+          const completedArr = Array(setsCount).fill(false);
+          if (Array.isArray(rawCompleted)) {
+            for (let i = 0; i < setsCount; i++) completedArr[i] = Boolean(rawCompleted[i]);
+          } else if (rawCompleted && typeof rawCompleted === 'object') {
+            for (let i = 0; i < setsCount; i++) completedArr[i] = Boolean(rawCompleted[String(i)]);
+          }
+          return {
+            ...ex,
+            id: ex.id || uid('ex'),
+            sets: setsCount,
+            restSec: Number(ex.restSec) || 90,
+            completedSets: completedArr,
+            load: ex.load || '',
+          };
+        });
+        return {
+          ...fallbackDay,
+          ...day,
+          exercises: exArr,
+        };
+      });
+
+      data.training.history = toArray(data.training.history);
+      data.training.metrics = {
+        weightKg: 58.0,
+        pullupsMax: 6,
+        plankSec: 60,
+        rideKm: 18,
+        ...(data.training.metrics && typeof data.training.metrics === 'object' ? data.training.metrics : {}),
+      };
+      if (!data.training.historyFilter) data.training.historyFilter = 'all';
+      if (typeof data.training.selectedDayIndex !== 'number') {
+        data.training.selectedDayIndex = (new Date().getDay() + 6) % 7;
+      }
     }
-    if (!loaded.training.historyFilter) loaded.training.historyFilter = 'all';
-    if (typeof loaded.training.selectedDayIndex !== 'number') {
-      loaded.training.selectedDayIndex = (new Date().getDay() + 6) % 7;
-    }
-    return loaded;
+
+    return data;
   }
 
   function loadState() {
@@ -987,6 +1141,8 @@
   function getDayRecord(dateKey) {
     if (!state.days[dateKey]) {
       state.days[dateKey] = createEmptyDay();
+    } else if (!Array.isArray(state.days[dateKey].top3) || state.days[dateKey].top3.length < 3) {
+      state.days[dateKey] = normalizeDayRecord(state.days[dateKey]);
     }
     return state.days[dateKey];
   }
